@@ -124,17 +124,76 @@ body {
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tool-group { display: inline-flex; align-items: center; gap: 6px; }
 
-.date-range {
-  display: inline-flex; align-items: center; gap: 4px;
+.date-picker-wrap { position: relative; }
+.date-trigger {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 10px; border-radius: 4px;
   background: var(--surface-input); border: 1px solid var(--border);
-  border-radius: 4px; padding: 0 8px; height: 30px;
+  color: var(--text); font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-.date-range svg { color: var(--muted); flex-shrink: 0; }
-.date-range .sep { color: var(--muted); font-size: 11px; }
-.date-range input[type="date"] {
-  border: none; background: transparent; color: var(--text);
-  font: inherit; font-size: 12px; padding: 0; outline: none; width: 104px;
+.date-trigger:hover, .date-trigger.open { border-color: var(--border-strong); background: var(--hover); }
+.date-trigger svg { color: var(--muted); flex-shrink: 0; }
+
+.dp-popover {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 70;
+  background: var(--surface); border: 1px solid var(--border-strong);
+  border-radius: 6px; box-shadow: var(--shadow);
+  display: none; overflow: hidden;
 }
+.dp-popover.open { display: flex; }
+.dp-presets {
+  width: 124px; border-right: 1px solid var(--border);
+  background: var(--surface-head); padding: 6px;
+  display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
+}
+.dp-preset {
+  border: none; background: transparent; color: var(--text-soft);
+  text-align: left; padding: 6px 9px; border-radius: 4px;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.dp-preset:hover { background: var(--hover); color: var(--text); }
+.dp-preset.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+.dp-calendars { display: flex; gap: 14px; padding: 10px 12px; }
+.dp-cal { width: 218px; }
+.dp-cal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--text);
+}
+.dp-selects { display: inline-flex; align-items: center; gap: 4px; }
+.dp-select {
+  height: 24px; padding: 0 4px; border-radius: 4px;
+  border: 1px solid transparent; background: transparent; color: var(--text);
+  font-size: 12px; font-weight: 600; cursor: pointer; outline: none;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.dp-select:hover, .dp-select:focus { background: var(--hover); border-color: var(--border); }
+.dp-select option { background: var(--surface); color: var(--text); }
+.dp-nav {
+  width: 24px; height: 24px; border-radius: 4px; border: 1px solid transparent;
+  background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.dp-nav:hover { background: var(--hover); border-color: var(--border); color: var(--text); }
+.dp-weekdays {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  text-align: center; font-size: 10.5px; color: var(--muted);
+  margin-bottom: 4px; font-weight: 600;
+}
+.dp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; }
+.dp-day {
+  height: 26px; border: none; background: transparent; color: var(--text-soft);
+  font-size: 11.5px; font-variant-numeric: tabular-nums;
+  cursor: pointer; border-radius: 3px; transition: background 0.1s ease, color 0.1s ease;
+}
+.dp-day:hover { background: var(--hover); color: var(--text); }
+.dp-day.muted { color: var(--muted); opacity: 0.35; cursor: default; }
+.dp-day.in-range { background: var(--accent-soft); color: var(--text); border-radius: 0; }
+.dp-day.edge { background: var(--accent); color: #fff; font-weight: 600; border-radius: 3px; }
+.dp-day.edge:hover { background: var(--accent-hover); }
 
 button, input, select { font: inherit; }
 .btn {
@@ -516,7 +575,12 @@ tr.row-active:hover { background: var(--accent-soft); }
   .container { padding: 12px 12px 20px; gap: 12px; }
   .toolbar { width: 100%; justify-content: space-between; }
   .tool-group { width: 100%; flex-wrap: wrap; }
-  .date-range { flex: 1; justify-content: space-between; }
+  .date-picker-wrap { flex: 1; }
+  .date-trigger { width: 100%; justify-content: space-between; }
+  .dp-popover { left: 0; right: 0; flex-direction: column; width: min(340px, calc(100vw - 24px)); }
+  .dp-presets { width: 100%; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
+  .dp-calendars { justify-content: center; }
+  .dp-cal:first-child { display: none; }
   .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-cell { padding: 11px 12px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .stat-cell:nth-child(2n) { border-right: none; }
@@ -542,15 +606,26 @@ tr.row-active:hover { background: var(--accent-soft); }
 
     <div class="toolbar">
       <div class="tool-group">
-        <div class="date-range" data-tip="Период расчёта отчёта">
-          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/>
-          </svg>
-          <input type="date" id="filter-from" value="2025-12-01" aria-label="Дата начала">
-          <span class="sep">-</span>
-          <input type="date" id="filter-to" value="2025-12-31" aria-label="Дата окончания">
+        <div class="date-picker-wrap" id="date-picker-wrap">
+          <button type="button" class="date-trigger" id="dp-trigger" data-tip="Выбрать период отчёта">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/>
+            </svg>
+            <span id="dp-label">01.12.2025 - 31.12.2025</span>
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="dp-popover" id="dp-popover">
+            <div class="dp-presets" id="dp-presets">
+              <button type="button" class="dp-preset" data-preset="today">Сегодня</button>
+              <button type="button" class="dp-preset" data-preset="yesterday">Вчера</button>
+              <button type="button" class="dp-preset" data-preset="week">Неделя</button>
+              <button type="button" class="dp-preset active" data-preset="month">Месяц</button>
+              <button type="button" class="dp-preset" data-preset="quarter">Квартал</button>
+              <button type="button" class="dp-preset" data-preset="year">Год</button>
+            </div>
+            <div class="dp-calendars" id="dp-calendars"></div>
+          </div>
         </div>
-        <button id="btn-month" class="btn subtle" data-tip="Вернуть период текущего месяца">За месяц</button>
       </div>
 
       <div class="tool-group">
@@ -677,6 +752,15 @@ const ICON_MOON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" s
 const state = {
   report: null,
   tab: "sales",
+  filterFrom: DEFAULT_FROM,
+  filterTo: DEFAULT_TO,
+  activePreset: "month",
+  dpLeftYear: 2025,
+  dpLeftMonth: 10, // November 2025
+  dpRightYear: 2025,
+  dpRightMonth: 11, // December 2025
+  dpDraftStart: null,
+  dpHoverDate: null,
   filterProductId: null,
   filterMarketplace: null,
   search: "",
@@ -950,8 +1034,9 @@ document.getElementById("drawer-backdrop").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
 async function loadReport() {
-  const from = document.getElementById("filter-from").value;
-  const to = document.getElementById("filter-to").value;
+  const from = state.filterFrom;
+  const to = state.filterTo;
+  document.getElementById("dp-label").textContent = fmtDate(from) + " - " + fmtDate(to);
   const params = new URLSearchParams();
   if (from) params.set("from", from);
   if (to) params.set("to", to);
@@ -1417,25 +1502,232 @@ async function submitDrawerForm(url, payload, successText) {
   await loadReport();
 }
 
+// Dual-calendar Date Range Picker
+const MONTHS_RU = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+function toIso(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+}
+
+function getAnchorDate() {
+  return new Date(2025, 11, 7);
+}
+
+function applyPresetRange(preset) {
+  const anchor = getAnchorDate();
+  const y = anchor.getFullYear();
+  const m = anchor.getMonth();
+  let from = new Date(anchor);
+  let to = new Date(anchor);
+  if (preset === "yesterday") {
+    from.setDate(from.getDate() - 1);
+    to = new Date(from);
+  } else if (preset === "week") {
+    from.setDate(from.getDate() - 6);
+  } else if (preset === "month") {
+    from = new Date(y, m, 1);
+    to = new Date(y, m + 1, 0);
+  } else if (preset === "quarter") {
+    const qStart = Math.floor(m / 3) * 3;
+    from = new Date(y, qStart, 1);
+    to = new Date(y, qStart + 3, 0);
+  } else if (preset === "year") {
+    from = new Date(y, 0, 1);
+    to = new Date(y, 11, 31);
+  }
+  state.filterFrom = toIso(from);
+  state.filterTo = toIso(to);
+  state.activePreset = preset;
+  state.dpDraftStart = null;
+  state.dpHoverDate = null;
+  state.dpRightYear = to.getFullYear();
+  state.dpRightMonth = to.getMonth();
+  const prevM = new Date(state.dpRightYear, state.dpRightMonth - 1, 1);
+  state.dpLeftYear = prevM.getFullYear();
+  state.dpLeftMonth = prevM.getMonth();
+  state.page = 1;
+  closeDatePicker();
+  loadReport();
+}
+
+function monthIndex(year, month) {
+  return year * 12 + month;
+}
+
+function setCalendarMonth(side, year, month) {
+  if (side === "left") {
+    state.dpLeftYear = year;
+    state.dpLeftMonth = month;
+    if (monthIndex(state.dpLeftYear, state.dpLeftMonth) >= monthIndex(state.dpRightYear, state.dpRightMonth)) {
+      const next = new Date(year, month + 1, 1);
+      state.dpRightYear = next.getFullYear();
+      state.dpRightMonth = next.getMonth();
+    }
+  } else {
+    state.dpRightYear = year;
+    state.dpRightMonth = month;
+    if (monthIndex(state.dpRightYear, state.dpRightMonth) <= monthIndex(state.dpLeftYear, state.dpLeftMonth)) {
+      const prev = new Date(year, month - 1, 1);
+      state.dpLeftYear = prev.getFullYear();
+      state.dpLeftMonth = prev.getMonth();
+    }
+  }
+}
+
+function renderCalendarMonth(year, month, side) {
+  const firstDay = new Date(year, month, 1);
+  const offset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevBtn = side === "left" ? '<button type="button" class="dp-nav" data-dp-nav="-1" aria-label="Предыдущий месяц">‹</button>' : '<span style="width:24px"></span>';
+  const nextBtn = side === "right" ? '<button type="button" class="dp-nav" data-dp-nav="1" aria-label="Следующий месяц">›</button>' : '<span style="width:24px"></span>';
+
+  const years = [2023, 2024, 2025, 2026, 2027, 2028];
+  const monthOpts = MONTHS_RU.map((name, idx) => '<option value="' + idx + '"' + (idx === month ? " selected" : "") + '>' + name + '</option>').join("");
+  const yearOpts = years.map((y) => '<option value="' + y + '"' + (y === year ? " selected" : "") + '>' + y + '</option>').join("");
+
+  const start = state.dpDraftStart ?? state.filterFrom;
+  const end = state.dpDraftStart ? (state.dpHoverDate ?? state.dpDraftStart) : state.filterTo;
+  const rangeMin = start <= end ? start : end;
+  const rangeMax = start <= end ? end : start;
+
+  let cells = "";
+  for (let i = 0; i < offset; i++) cells += '<span class="dp-day muted"></span>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = toIso(new Date(year, month, d));
+    const isEdge = iso === rangeMin || iso === rangeMax;
+    const isIn = iso > rangeMin && iso < rangeMax;
+    const cls = "dp-day" + (isEdge ? " edge" : isIn ? " in-range" : "");
+    cells += '<button type="button" class="' + cls + '" data-dp-date="' + iso + '">' + d + '</button>';
+  }
+
+  return '<div class="dp-cal">' +
+    '<div class="dp-cal-head">' +
+      prevBtn +
+      '<div class="dp-selects">' +
+        '<select class="dp-select" data-dp-side="' + side + '" data-dp-part="month" aria-label="Месяц">' + monthOpts + '</select>' +
+        '<select class="dp-select" data-dp-side="' + side + '" data-dp-part="year" aria-label="Год">' + yearOpts + '</select>' +
+      '</div>' +
+      nextBtn +
+    '</div>' +
+    '<div class="dp-weekdays">' + WEEKDAYS_RU.map((w) => '<span>' + w + '</span>').join("") + '</div>' +
+    '<div class="dp-days">' + cells + '</div>' +
+  '</div>';
+}
+
+function renderDatePicker() {
+  document.querySelectorAll("#dp-presets .dp-preset").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
+  });
+  const host = document.getElementById("dp-calendars");
+  host.innerHTML =
+    renderCalendarMonth(state.dpLeftYear, state.dpLeftMonth, "left") +
+    renderCalendarMonth(state.dpRightYear, state.dpRightMonth, "right");
+
+  host.querySelectorAll("[data-dp-nav]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const delta = Number(btn.dataset.dpNav);
+      const nextL = new Date(state.dpLeftYear, state.dpLeftMonth + delta, 1);
+      const nextR = new Date(state.dpRightYear, state.dpRightMonth + delta, 1);
+      state.dpLeftYear = nextL.getFullYear();
+      state.dpLeftMonth = nextL.getMonth();
+      state.dpRightYear = nextR.getFullYear();
+      state.dpRightMonth = nextR.getMonth();
+      renderDatePicker();
+    };
+  });
+
+  host.querySelectorAll("select[data-dp-side]").forEach((sel) => {
+    sel.onclick = (e) => e.stopPropagation();
+    sel.onchange = (e) => {
+      e.stopPropagation();
+      const side = sel.dataset.dpSide;
+      const part = sel.dataset.dpPart;
+      const val = Number(sel.value);
+      if (side === "left") {
+        setCalendarMonth("left", part === "year" ? val : state.dpLeftYear, part === "month" ? val : state.dpLeftMonth);
+      } else {
+        setCalendarMonth("right", part === "year" ? val : state.dpRightYear, part === "month" ? val : state.dpRightMonth);
+      }
+      renderDatePicker();
+    };
+  });
+
+  host.querySelectorAll("[data-dp-date]").forEach((btn) => {
+    btn.onmouseenter = () => {
+      if (state.dpDraftStart) {
+        state.dpHoverDate = btn.dataset.dpDate;
+        renderDatePicker();
+      }
+    };
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const picked = btn.dataset.dpDate;
+      if (!state.dpDraftStart) {
+        state.dpDraftStart = picked;
+        state.dpHoverDate = picked;
+        state.activePreset = null;
+        renderDatePicker();
+      } else {
+        state.filterFrom = picked < state.dpDraftStart ? picked : state.dpDraftStart;
+        state.filterTo = picked < state.dpDraftStart ? state.dpDraftStart : picked;
+        state.dpDraftStart = null;
+        state.dpHoverDate = null;
+        state.activePreset = null;
+        state.page = 1;
+        closeDatePicker();
+        loadReport();
+      }
+    };
+  });
+}
+
+function openDatePicker() {
+  hideTip();
+  renderDatePicker();
+  document.getElementById("dp-popover").classList.add("open");
+  document.getElementById("dp-trigger").classList.add("open");
+}
+
+function closeDatePicker() {
+  state.dpDraftStart = null;
+  state.dpHoverDate = null;
+  document.getElementById("dp-popover").classList.remove("open");
+  document.getElementById("dp-trigger").classList.remove("open");
+}
+
+document.getElementById("dp-trigger").onclick = (e) => {
+  e.stopPropagation();
+  const isOpen = document.getElementById("dp-popover").classList.contains("open");
+  if (isOpen) closeDatePicker();
+  else openDatePicker();
+};
+document.querySelectorAll("#dp-presets .dp-preset").forEach((btn) => {
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    applyPresetRange(btn.dataset.preset);
+  };
+});
+document.addEventListener("click", (e) => {
+  const wrap = document.getElementById("date-picker-wrap");
+  if (wrap && e.target instanceof Node && !wrap.contains(e.target)) closeDatePicker();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDatePicker(); });
+
 document.getElementById("btn-open-receipt").onclick = openReceiptDrawer;
 document.getElementById("btn-open-sale").onclick = openSaleDrawer;
-document.getElementById("filter-from").onchange = () => { state.page = 1; loadReport(); };
-document.getElementById("filter-to").onchange = () => { state.page = 1; loadReport(); };
-document.getElementById("btn-month").onclick = () => {
-  document.getElementById("filter-from").value = DEFAULT_FROM;
-  document.getElementById("filter-to").value = DEFAULT_TO;
-  state.filterProductId = null;
-  state.filterMarketplace = null;
-  state.search = "";
-  state.page = 1;
-  document.getElementById("table-search").value = "";
-  loadReport();
-};
 document.getElementById("btn-reset").onclick = async () => {
   const res = await apiFetch("/api/reset", { method: "POST" });
   if (res.ok) {
-    document.getElementById("filter-from").value = DEFAULT_FROM;
-    document.getElementById("filter-to").value = DEFAULT_TO;
+    state.filterFrom = DEFAULT_FROM;
+    state.filterTo = DEFAULT_TO;
+    state.activePreset = "month";
+    state.dpLeftYear = 2025;
+    state.dpLeftMonth = 10;
+    state.dpRightYear = 2025;
+    state.dpRightMonth = 11;
     state.filterProductId = null;
     state.filterMarketplace = null;
     state.search = "";
