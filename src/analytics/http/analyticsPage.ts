@@ -137,10 +137,10 @@ body {
 .date-trigger svg { color: var(--muted); flex-shrink: 0; }
 
 .dp-popover {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 70;
+  position: absolute; top: calc(100% + 6px); right: 0; left: auto; z-index: 70;
   background: var(--surface); border: 1px solid var(--border-strong);
   border-radius: 6px; box-shadow: var(--shadow);
-  display: none; overflow: hidden;
+  display: none; overflow: hidden; max-width: calc(100vw - 24px);
 }
 .dp-popover.open { display: flex; }
 .dp-presets {
@@ -1616,6 +1616,18 @@ function renderCalendarMonth(year, month, side) {
   '</div>';
 }
 
+function updateRangeHighlight() {
+  const start = state.dpDraftStart ?? state.filterFrom;
+  const end = state.dpDraftStart ? (state.dpHoverDate ?? state.dpDraftStart) : state.filterTo;
+  const rangeMin = start <= end ? start : end;
+  const rangeMax = start <= end ? end : start;
+  document.querySelectorAll("#dp-calendars [data-dp-date]").forEach((btn) => {
+    const iso = btn.dataset.dpDate;
+    btn.classList.toggle("edge", iso === rangeMin || iso === rangeMax);
+    btn.classList.toggle("in-range", iso > rangeMin && iso < rangeMax);
+  });
+}
+
 function renderDatePicker() {
   document.querySelectorAll("#dp-presets .dp-preset").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.preset === state.activePreset);
@@ -1659,7 +1671,7 @@ function renderDatePicker() {
     btn.onmouseenter = () => {
       if (state.dpDraftStart) {
         state.dpHoverDate = btn.dataset.dpDate;
-        renderDatePicker();
+        updateRangeHighlight();
       }
     };
     btn.onclick = (e) => {
@@ -1669,7 +1681,7 @@ function renderDatePicker() {
         state.dpDraftStart = picked;
         state.dpHoverDate = picked;
         state.activePreset = null;
-        renderDatePicker();
+        updateRangeHighlight();
       } else {
         state.filterFrom = picked < state.dpDraftStart ? picked : state.dpDraftStart;
         state.filterTo = picked < state.dpDraftStart ? state.dpDraftStart : picked;
